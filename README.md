@@ -1,61 +1,57 @@
-# CyberSec Intent Classifier — LLM Fine-Tuning with LoRA/PEFT
+# Security alert severity classifier: LoRA on DistilBERT
 
-**Author:** Aditi Sikarwar  
-**GitHub:** [github.com/aditii010](https://github.com/aditii010)  
-**Project:** Fine-tuning `distilbert-base-uncased` with LoRA (PEFT) for cybersecurity log / alert intent classification.
+LoRA fine-tuning of `distilbert-base-uncased` that sorts security alert text into four severity levels. Only 741,124 of
+67.7 million parameters are trained (1.09%), and the saved adapter is 0.7 MB next to a 268.6 MB merged model.
 
-##  Objective
+| Label | Class | Meaning |
+|---|---|---|
+| 0 | `benign` | normal activity |
+| 1 | `anomaly` | suspicious but unconfirmed |
+| 2 | `threat` | confirmed malicious intent |
+| 3 | `critical` | active attack or breach |
 
-Fine-tune a transformer-based LLM to classify cybersecurity-related text (SIEM logs, alert messages, threat descriptions) into intent categories:
+## Why
 
-| Label | Intent |
-|-------|--------|
-| 0 | `benign` — normal activity |
-| 1 | `anomaly` — suspicious but unconfirmed |
-| 2 | `threat` — confirmed malicious intent |
-| 3 | `critical` — active attack / breach |
+Security analysts see thousands of alerts a day. A small classifier that ranks them by severity can surface critical
+alerts first, cut time spent on benign ones, and decide which alerts are worth an expensive LLM call in a larger
+triage agent.
 
-##  Why This Matters
+## Setup
 
-Security analysts deal with thousands of alerts daily. An LLM fine-tuned to classify alert *intent* can:
-- Prioritize critical threats automatically
-- Reduce analyst fatigue from false positives
-- Feed into downstream agentic pipelines (like Cywarden's compliance agent)
+| | |
+|---|---|
+| Base model | `distilbert-base-uncased` with a 4-class head |
+| LoRA | r = 8, alpha = 16, dropout 0.1, on `q_lin` and `v_lin` |
+| Training | 5 epochs, batch 16, learning rate 2e-4, FP16 on a Tesla T4 |
+| Training time | 11.3 s |
+| Data | 800 rows, 200 per class, split 640 / 80 / 80 (stratified) |
 
-##  Stack
-- **Model:** `distilbert-base-uncased` (HuggingFace)
-- **Fine-tuning:** LoRA via `peft` library
-- **Training:** HuggingFace `Trainer` API
-- **Evaluation:** Accuracy, F1, Confusion Matrix
+## Results
 
-## 13. Summary & Key Findings
+On the 80 test rows, 20 per class:
 
-### What We Did
-Fine-tuned `distilbert-base-uncased` using **LoRA (Low-Rank Adaptation)** via the HuggingFace `peft` library on a custom **cybersecurity intent classification** dataset with 4 severity classes: `benign`, `anomaly`, `threat`, `critical`.
+| Class | Precision | Recall | F1 |
+|---|---|---|---|
+| benign | 1.00 | 1.00 | 1.00 |
+| anomaly | 0.86 | 0.95 | 0.90 |
+| threat | 0.94 | 0.85 | 0.89 |
+| critical | 1.00 | 1.00 | 1.00 |
+| **Accuracy** | | | **0.95** |
 
-### LoRA Efficiency
-- Only ~0.5% of parameters were trainable (LoRA adapters vs full model)
-- LoRA adapter checkpoint is **>90% smaller** than the full model
-- Enables fine-tuning on a single T4 GPU without OOM errors
+All four errors are `anomaly` and `threat` mistaken for each other. Nothing is wrongly labelled `benign` or
+`critical`.
 
-### Results
-| Metric | Value |
-|--------|-------|
-| Test Accuracy | ~95%+ |
-| Weighted F1 | ~95%+ |
-| Training time (5 epochs) | < 3 min (T4 GPU) |
+## Read this before trusting the 95%
 
-### Real-World Application
-This classifier can slot directly into a **SIEM alert triage pipeline** or a **compliance AI agent** (like the one built at Cywarden) to:
-- Auto-route alerts by severity
-- Reduce LLM calls for benign events (cost saving)
-- Trigger escalation workflows for `critical` events
+The dataset is synthetic: 40 hand-written sentences per class, each repeated five times to make 800 rows. The split
+is random, so test rows are sentences the model also saw in training. The 95% shows how well LoRA fits this sentence
+set, not how the model would do on real SIEM alerts. The next step is to split on unique sentences and to test on real
+alert text.
 
+## Files
 
-**Author:** Aditi Sikarwar  
-**GitHub:** [github.com/aditii010](https://github.com/aditii010)  
-**LinkedIn:** [linkedin.com/in/aditi-sikarwar](https://linkedin.com/in/aditi-sikarwar)
-
+- `LLM_fine_tuning_LoRA_PEFT.ipynb`: data, tokenization, LoRA training, test report, confusion matrix, training
+  curves, and export of the adapter and the merged model.
 
 ---
 
