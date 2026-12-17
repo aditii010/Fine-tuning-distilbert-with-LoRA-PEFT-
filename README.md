@@ -55,3 +55,8 @@ This classifier can slot directly into a **SIEM alert triage pipeline** or a **c
 **Author:** Aditi Sikarwar  
 **GitHub:** [github.com/aditii010](https://github.com/aditii010)  
 **LinkedIn:** [linkedin.com/in/aditi-sikarwar](https://linkedin.com/in/aditi-sikarwar)
+
+
+---
+
+More of my GPU and LLM systems work: [github.com/aditii010](https://github.com/aditii010)
